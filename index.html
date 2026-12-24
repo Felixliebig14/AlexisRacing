@@ -738,6 +738,8 @@ precision highp float; uniform sampler2D uImg; uniform sampler2D uBl; uniform fl
 void main(){
   vec3 c=texture(uImg,vP).rgb;
   if(uFx>0.5){
+    vec2 px=1.0/vec2(textureSize(uImg,0)); vec3 n1=texture(uImg,vP+vec2(px.x,0.0)).rgb,n2=texture(uImg,vP-vec2(px.x,0.0)).rgb,n3=texture(uImg,vP+vec2(0.0,px.y)).rgb,n4=texture(uImg,vP-vec2(0.0,px.y)).rgb;
+    vec3 lo=min(c,min(min(n1,n2),min(n3,n4))),hi=max(c,max(max(n1,n2),max(n3,n4))); c=clamp(c+(c-(n1+n2+n3+n4)*0.25)*0.55,mix(c,lo,0.6),mix(c,hi,0.6));
     vec2 d=vP-vec2(0.5,0.56); float r=length(d*vec2(min(uAsp,1.4),1.0));
     float sp=uSpeed*smoothstep(0.34,0.8,r); // Fahrtwind: nur am Bildrand, Auto und Straße bleiben scharf
     if(sp>0.001){ vec3 s=c; for(int i=1;i<6;i++) s+=texture(uImg,vP-d*sp*float(i)*0.012).rgb; c=s/6.0; }
@@ -750,7 +752,7 @@ void main(){
   o=vec4(c,1.0); }`, ["aP"]);
   // Sampler fest zuordnen (Schatten immer auf Einheit 3)
   for (const k in SH) if (SH[k].u.uShMap) { gl.useProgram(SH[k].p); gl.uniform1i(SH[k].u.uShMap, 3); }
-  const q = params.get("q"); hdSet(q === null ? (LITE ? 1 : 3) : clamp(+q, 0, 3), q !== null || LITE, true);
+  const q = params.get("q"); let g0 = 3; try { g0 = clamp(+(localStorage.getItem("tlwh_gfx") || 3), 2, 4); } catch (e) { } hdSet(q === null ? (LITE ? 2 : g0) : clamp(+q, 0, 4), q !== null, true); if (LITE) HDW.max = 2;
 }
 function shadowMapInit(n) {
   if (HD.map) { gl.deleteTexture(HD.map); gl.deleteFramebuffer(HD.sfb); }
@@ -818,10 +820,10 @@ function rt(w, h) { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE1);
 const RT = { w: 0, h: 0 };
 function postBegin() {
   const w = CANVAS.width, h = CANVAS.height;
-  if (RT.w !== w || RT.h !== h) {
+  if (RT.w !== w || RT.h !== h || RT.aa !== HD.aa) {
     for (const k of ["full", "a", "b", "c", "d"]) if (RT[k]) { gl.deleteTexture(RT[k].t); gl.deleteFramebuffer(RT[k].f); }
     if (RT.ms) { gl.deleteFramebuffer(RT.ms); gl.deleteRenderbuffer(RT.col); gl.deleteRenderbuffer(RT.dep); }
-    const n = Math.min(4, gl.getParameter(gl.MAX_SAMPLES)), hw = Math.max(1, w >> 2), hh = Math.max(1, h >> 2), qw = Math.max(1, w >> 4), qh = Math.max(1, h >> 4);
+    RT.aa = HD.aa; const n = Math.min(HD.aa || 4, gl.getParameter(gl.MAX_SAMPLES)), hw = Math.max(1, w >> 2), hh = Math.max(1, h >> 2), qw = Math.max(1, w >> 4), qh = Math.max(1, h >> 4);
     RT.ms = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, RT.ms);
     RT.col = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, RT.col); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.RGBA8, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, RT.col);
     RT.dep = gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, RT.dep); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, RT.dep);
@@ -849,18 +851,26 @@ function postEnd() {
 
 /* ---------- Qualität: passt sich dem Gerät an ---------- */
 function hdSet(lv, lock = false, first = false) {
-  HD.lv = lv; HD.on = lv > 0; HD.dpr = [2, 1.25, 1.5, 2][lv]; HD.sh = [0, 0, 1024, 2048][lv]; HD.post = lv > 1; if (lock) HD.lock = true;
+  HD.lv = lv; HD.on = lv > 0; HD.dpr = [2, 1.6, 2, 2, 3][lv]; HD.sh = [0, 0, 1024, 2048, 2048][lv]; HD.aa = lv === 2 ? 2 : 4; HD.post = lv > 1; if (lock) HD.lock = true;
   if (HD.sh) shadowMapInit(HD.sh); else if (!HD.map) { shadowMapInit(16); HD.sh = 0; }
   HD.t = 0; HD.n = 0; if (!first) resize();
   const b = $("gfxBtn"); if (b) b.textContent = "Graphics: " + (HD.on ? "HD" : "classic");
 }
-/* Ruckelt es 2,5 s lang (unter ca. 45 Bilder/s), geht es eine Stufe herunter; bringt das nichts (z. B. Stromsparmodus mit 30 Hz), zurück und Schluss */
+/* Misst in Fenstern von 2,5 s die mittlere Bildzeit (Median, damit einzelne Ladehänger nichts auslösen). Bleibt es zwei Fenster
+   lang unter ca. 42 Bildern/s, geht es eine Stufe herunter; hilft das nicht (Stromsparmodus mit 30 Hz), zurück und Schluss.
+   Läuft es flüssig, geht es eine Stufe hoch, auf Handys bis zur vollen Bildschirmauflösung. */
+const HDW = { t: 0, a: [], bad: 0, good: 0, up: 0, max: 4, base: 0, skip: 0, put: 0 };
+function hdKeep() { try { if (HD.on && !HD.lock) localStorage.setItem("tlwh_gfx", HD.lv); } catch (e) { } }
 function hdWatch(ms) {
-  if (HD.lock || mode !== "run" || P.countdown > 0 || ms > 900) return;
-  HD.t += ms; if (++HD.n < 12 || HD.t < 2500) return;
-  const avg = HD.t / HD.n; HD.t = 0; HD.n = 0;
-  if (HD.prev) { const [ms0, lv0] = HD.prev; HD.prev = null; if (avg > ms0 * .9) { hdSet(lv0, true); return; } }
-  if (avg > 22 && HD.lv > 1) { HD.prev = [avg, HD.lv]; hdSet(HD.lv - 1); }
+  if (HD.lock || !HD.on || mode !== "run" || P.countdown > 0 || ms > 900) { HDW.a.length = 0; HDW.t = 0; HDW.skip = 60; return; }
+  if (HDW.skip > 0) { HDW.skip--; return; }
+  HDW.t += ms; HDW.a.push(ms); if (HDW.t < 2500 || HDW.a.length < 12) return;
+  const s = HDW.a.sort((x, y) => x - y), med = s[s.length >> 1], avg = HDW.t / s.length; HDW.a = []; HDW.t = 0;
+  if (HDW.up) { const from = HDW.up; HDW.up = 0; if (med > 19.5 || avg > HDW.base * 1.25) { HDW.max = from; HDW.good = 0; hdSet(from); hdKeep(); return; } hdKeep(); }
+  if (HD.prev) { const [ms0, lv0] = HD.prev; HD.prev = null; if (med > ms0 * .9) { hdSet(lv0, true); return; } HDW.max = HD.lv; hdKeep(); }
+  if (med > 23.8) { HDW.good = 0; if (++HDW.bad >= 2 && HD.lv > 1) { HDW.bad = 0; HD.prev = [med, HD.lv]; hdSet(HD.lv - 1); HDW.skip = 40; } return; }
+  HDW.bad = 0;
+  if (med < 17.8 && avg < 19.5) { const top = Math.min(HDW.max, (devicePixelRatio || 1) > 2.05 ? 4 : 3); if (++HDW.good >= 2 && HD.lv < top) { HDW.good = 0; HDW.up = HD.lv; HDW.base = avg; hdSet(HD.lv + 1); HDW.skip = 40; } } else HDW.good = 0;
 }
 
 const SKY = {}, PANO = {};
@@ -3802,7 +3812,7 @@ const CHUNKS = new Map(); const LM = [];
 const ICONS = {}, STEX = {};
 let PANOTEX = null, PANOINFO = { top: [.5, .7, .9], fog: [.8, .82, .84], fH: .86 };
 function resize() {
-  W = innerWidth; H = innerHeight; DPR = Math.min(devicePixelRatio || 1, HD.dpr || 2);
+  W = innerWidth; H = innerHeight; DPR = Math.min(devicePixelRatio || 1, HD.dpr || 2); if (DPR > 2) DPR = Math.max(2, Math.min(DPR, Math.sqrt(3.4e6 / (W * H))));
   CANVAS.width = Math.round(W * DPR); CANVAS.height = Math.round(H * DPR);
 }
 function curveSide(z) { return .00036 * Math.sin(z / 240) + .0002 * Math.sin(z / 97 + 1.7); }
