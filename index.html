@@ -124,8 +124,8 @@ button:focus-visible{outline:3px solid var(--sign);outline-offset:3px}
 #powerBar canvas{width:24px;height:24px}
 #powerBar .bar{width:90px;height:5px;border-radius:3px;background:#ffffff30;overflow:hidden}
 #powerBar .bar i{display:block;height:100%;background:var(--sign)}
-#toast{position:absolute;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 62px);transform:translate(-50%,10px);opacity:0;transition:opacity .35s,transform .35s;background:var(--paper);color:var(--ink);border-radius:10px;padding:10px 16px 10px 14px;font:600 .95rem/1.25 Fira,sans-serif;max-width:92vw;white-space:nowrap;box-shadow:0 10px 30px #0007;display:flex;gap:10px;align-items:center}
-#toast::before{content:"";width:4px;align-self:stretch;border-radius:2px;background:var(--red)}
+#toast{position:absolute;left:50%;bottom:calc(max(18px,env(safe-area-inset-bottom)) + 62px);transform:translate(-50%,10px);opacity:0;transition:opacity .35s,transform .35s;background:var(--paper);color:var(--ink);border-radius:10px;padding:10px 16px 10px 14px;font:600 .95rem/1.25 Fira,sans-serif;max-width:92vw;width:max-content;box-sizing:border-box;text-wrap:balance;box-shadow:0 10px 30px #0007;display:flex;gap:10px;align-items:center}
+#toast::before{content:"";flex:none;width:4px;align-self:stretch;border-radius:2px;background:var(--red)}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 #hint{position:absolute;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:16px;align-items:center;background:#0e1d1ad8;border-radius:14px;padding:9px 16px;font:600 .82rem Fira;transition:opacity .6s;white-space:nowrap;color:var(--paper)}
 #hint span{display:flex;align-items:center;gap:6px}
@@ -1377,7 +1377,7 @@ const SECTIONS = [
   { id: "bank", z0: 3700, z1: 4000, kind: "x2", reg: "ffm", road: "town", L: { t: "fac", facs: ["gruender2", "gruender3", "gruender", "gruender2", "glass3/glass", "office", "glass2/glass", "glass1/glass"], X: 11, street: .2 }, R: { t: "fac", facs: ["gruender", "office", "glass2/glass", "gruender3", "glass3/glass"], X: 11, street: .2 }, place: "Frankfurt am Main", sub: "Westend", bank: 0, hill: 0, pu: .5 },
   { id: "campus", z0: 4000, z1: 4200, kind: "x2", reg: "ffm", road: "town", L: { t: "park" }, R: { t: "park" }, place: "Frankfurt am Main", sub: "Adickesallee", bank: 0, hill: 0, pu: .5 },
   { id: "fra", z0: 4200, z1: 5000, kind: "x2", reg: "ffm", road: "plain", L: { t: "forest", kinds: ["oak", "leafA", "firB", "oakg", "pineC", "poplar"], rail: false }, R: { t: "apron" }, place: "Frankfurt Airport", sub: "Terminal 1", note: "Soon you will be flying across the Atlantic", co: "50.03° N · 8.57° E", kick: "HESSE", glow: 1, bank: 0, hill: 0, pu: .5 },
-  { id: "cda", z0: 5000, z1: 5500, kind: "x2", reg: "us", road: "us", L: { t: "hill", facs: ["lakea", "cabinb", "lodge", "lakeb", "cabin2", "lakec", "craftb", "lodge", "cabin3", "craft2"], X: 16, jit: 7, rot: .13, gap: [12, 26], start: 26 }, R: { t: "lake" }, place: "Coeur d'Alene", sub: "Idaho, USA", sign: "us", note: "The lake, the Lake House and the family", co: "47.68° N · 116.78° W", kick: "IDAHO", bank: 0, hill: .1, pu: .5 },
+  { id: "cda", z0: 5000, z1: 5500, kind: "x2", reg: "us", road: "us", L: { t: "hill", facs: ["lakea", "cabinb", "lodge", "lakeb", "cabin2", "lakec", "craftb", "lodge", "cabin3", "craft2"], X: 16, jit: 7, rot: .13, gap: [12, 26], start: 26 }, R: { t: "lake" }, place: "Coeur d'Alene", sub: "Idaho, USA", sign: "us", note: "The lake and Grandma and Grandpa's Lake House", co: "47.68° N · 116.78° W", kick: "IDAHO", bank: 0, hill: .1, pu: .5 },
   { id: "sherman", z0: 5500, z1: 5800, kind: "x2", reg: "us", road: "us", L: { t: "fac", facs: ["store1", "store2"], X: 12.7, trees: 1, street: .35 }, R: { t: "fac", facs: ["store2", "store1"], X: 12.7, trees: 1, street: .35 }, place: "Coeur d'Alene", sub: "Sherman Avenue", sign: "us", bank: 0, hill: 0, pu: .5 },
   { id: "hwy95", z0: 5800, z1: 6100, kind: "x2", reg: "us", road: "us", L: { t: "forest" }, R: { t: "forest", dark: 1 }, place: "Highway 95", sub: "Idaho, USA", sign: "us", note: "South through the forests", co: "45.93° N · 116.12° W", kick: "IDAHO", bank: 0, hill: 0, pu: .5 },
   { id: "boise", z0: 6100, z1: 6450, kind: "x2", reg: "us", road: "us", L: { t: "houses", facs: ["craft2", "lodge", "craftb", "cabin2", "craft3", "cabinb", "lodge", "cabin3"], X: 16, gap: [6, 12], skip: [[6274, 6302]] }, R: { t: "houses", facs: ["craftb", "craft3", "lodge", "cabinb", "cabin2", "craft2", "cabin3"], X: 16, gap: [6, 12] }, place: "Boise", sub: "Idaho, USA", sign: "us", note: "Your grandparents are waiting", co: "43.62° N · 116.20° W", kick: "IDAHO", bank: 0, hill: 0, pu: .5 },
@@ -3161,7 +3161,7 @@ function buildLandmarks2(add) {
   for (let zz = 4260; zz < 4700; zz += 90) { const mb = new MB(); mb.cyl(40, 0, zz, .35, 24, 8, C4("#a2a7ab"), T.METAL, 2, false, .22); mb.box(40, 24, zz, 2.4, .6, .9, C4("#2f3337")); add({ z: zz, x: 0, mz: 0, side: 0, clear: 0, mesh: mb.build() }); ANIM.push({ kind: "glowp", x: 40, y: 24.1, z: zz - .5, s: 3.2 }); }
   // Idaho: Ortsschilder
   for (const [zz, img] of [[5030, "sign_cda"], [5815, "sign_95"], [6115, "sign_boise"]]) { const mb = new MB(); for (const px of [6.9, 8.5]) mb.box(px, 0, zz, .12, 3.0, .12, C4("#8e9396")); add({ z: zz, x: 0, mz: 0, side: 0, clear: 0, mesh: mb.build() }); photo(plate(img, 7.7, 1.75, zz - .1, 2.4, 1.4), img, 0, 0, zz); }
-  // Lake House der Familie: Haus, Steg mit Boot, Flagge
+  // Lake House von Grandma und Grandpa: Haus, Steg mit Boot, Flagge
   { const F = FAC.lakehouse, B = facBuild("lakehouse", "lakehouse", 1, -facExt(F).w / 2, -F.D / 2), rot = -.93; add({ z: 5232, x: 17.5, mz: 5232, side: 0, clear: 0, mesh: B.body, rot }); PHOTOM.push({ mesh: B.photo, img: "lakehouse", x: 17.5, z: 5232, rot, shade: 1 });
     const mb = new MB(); dock(mb, 1, 33.8, 58, 5258, 2.6); for (let a = 9; a < 34; a += 2) mb.flat(a, a + 2, 5255.6, 5260.4, .03, C4("#d8cfbf"), T.PAVE, [0, 0, 1, 1]);
     for (let z = 5202; z < 5298; z += 1.9) rock(mb, 33.9 + Math.random() * .6, -.35, z, .6, rng(z | 0));
@@ -3779,7 +3779,7 @@ function memo(title, items, sub) { return;
   el.classList.remove("on"); void el.offsetWidth; el.classList.add("on"); clearTimeout(memo.t); memo.t = setTimeout(() => el.classList.remove("on"), 5600);
 }
 function familyMoment() {
-  sfx("power"); P.coins += 30; toast("The Lake House! Amy, Tobias and Max can't wait to see you. +30", 3.2);
+  sfx("power"); P.coins += 30; toast("The Lake House! Grandma and Grandpa can't wait to see you. +30", 3.2);
   for (let k = 0; k < 9; k++) FX.push({ kind: "heart", x: 13 + Math.random() * 3, y: 3 + Math.random(), z: 5236 + Math.random() * 3, t: -k * .08, vx: (Math.random() - .5) * 1.2, life: 1.8 });
 }
 function grandMoment() {
@@ -3840,7 +3840,7 @@ const CUES = [
   [4062, () => toast("Frankfurt School, where Felix will study soon", 3)],
   [4250, () => toast("Frankfurt Airport, Terminal 1")],
   [4420, () => { TAKEOFF.t0 = tNow; toast("Your plane is waiting", 2.4); }],
-  [5130, () => toast("The Lake House is just ahead", 2.6)],
+  [5130, () => toast("Grandma and Grandpa's Lake House is just ahead", 2.6)],
   [5198, familyMoment],
   [5560, () => toast("Sherman Avenue, Downtown")],
   [5860, () => toast("Highway 95 through the forests")],
