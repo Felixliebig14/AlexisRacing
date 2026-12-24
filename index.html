@@ -3004,7 +3004,8 @@ const WXT = {
   flurry: { cloud: .5, snow: .45 }, clear: { snow: .12 }, snow: { cloud: .55, snow: 1 }, blizzard: { cloud: .95, snow: 1.75, fog: .5, wind: 1 },
 };
 const WXPLAN = [
-  [[[0, "sun"], [560, "fair"], [1010, "drizzle"], [1180, "rain"], [1660, "sun"], [2420, "fair"]], [[0, "haze"], [300, "sun"], [1330, "fair"], [1900, "grey"], [2080, "rain"], [2480, "sun"]], [[0, "fair"], [240, "sun"], [760, "grey"], [900, "rain"], [1220, "sun"], [2200, "fair"]]],
+  // Bad Dürkheim und der Wurstmarkt (1150 bis 1980) bleiben immer sonnig und trocken
+  [[[0, "sun"], [560, "fair"], [960, "sun"], [2050, "fair"], [2160, "rain"], [2440, "sun"]], [[0, "haze"], [300, "sun"], [2060, "grey"], [2200, "drizzle"], [2430, "sun"]], [[0, "fair"], [240, "sun"], [620, "drizzle"], [780, "sun"], [2200, "fair"]]],
   [[[3000, "fair"], [3290, "rain"], [3720, "drizzle"], [3960, "sun"]], [[3000, "sun"], [3400, "mist"], [3700, "fair"], [4040, "rain"], [4380, "fair"]], [[3000, "grey"], [3180, "sun"], [3730, "rain"], [4120, "sun"]]],
   [[[5000, "sun"], [5440, "fair"], [5560, "rain"], [5850, "sun"], [6300, "fair"]], [[5000, "fair"], [5090, "sun"], [5790, "mist"], [6090, "sun"]], [[5000, "sun"], [5700, "grey"], [5830, "rain"], [6040, "drizzle"], [6130, "sun"]]],
   [[[7000, "rain"], [7420, "drizzle"], [7600, "sun"]], [[7000, "fair"], [7300, "flurry"], [7900, "sun"]], [[7000, "sun"], [7380, "grey"], [7470, "rain"], [7820, "sun"]]],
@@ -3766,7 +3767,7 @@ function nextStage() {
 }
 function showFlight(f, done) {
   const el = $("travel"), car = f[9] === "car"; el.style.backgroundImage = f[10] ? `radial-gradient(ellipse at 50% 45%,#0b1a16a8,#06100ef0 80%),url(${ASSETS[f[10]]})` : ""; el.style.backgroundSize = "cover"; el.style.backgroundPosition = "center"; ["tvA", "tvB", "tvCa", "tvCb", "tvNo", "tvSeat", "tvGate", "tvDate", "tvNote"].forEach((id, k) => $(id).textContent = [f[0], f[1], f[2], f[3], f[4], car ? carDef(chosen).short : f[5], f[6], f[7], f[8]][k]);
-  $("tvTop").textContent = car ? "Road trip" : "Boarding pass"; $("tvL1").textContent = car ? "Driver" : "Passenger"; $("tvL3").textContent = car ? "Route" : "Gate"; $("tvL4").textContent = car ? "Auto" : "Sitz";
+  $("tvTop").textContent = car ? "Road trip" : "Boarding pass"; $("tvL1").textContent = car ? "Driver" : "Passenger"; $("tvL3").textContent = car ? "Route" : "Gate"; $("tvL4").textContent = car ? "Car" : "Seat";
   $("tvIcon").setAttribute("d", car ? "M-10 2 L-9 -2 L-6 -2 L-3 -6 L4 -6 L7 -2 L10 -1 L10 3 L-10 3 Z M-6 3 a2 2 0 1 0 .1 0 M6 3 a2 2 0 1 0 .1 0" : "M-9 0 L9 0 M-2 0 L-6 -7 L-3 -7 L4 0 L-3 7 L-6 7 Z M-9 0 L-11 -3 L-9.5 -3 L-7 0 L-9.5 3 L-11 3 Z");
   el.hidden = false; void el.offsetWidth; el.classList.add("on"); mode = "travel"; sfx("power");
   const path = $("tvPath"), pl = $("tvPlane"), L = path.getTotalLength(), t0 = performance.now(), dur = 3600;
