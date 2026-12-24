@@ -808,6 +808,7 @@ function shadowPass(A) {
     else { const w = e.kind === "bake" ? 2.7 : e.kind === "crate" ? 1.7 : e.kind === "logs" ? 2.3 : 1.95; SPRB.push(flat[im] || (flat[im] = []), e.x, 0, e.z, w, w * IMG[im].height / IMG[im].width); }
   }
   { const cw = carW(chosen), im = IMG[carSpr(chosen)]; drawMesh(MESH.carbox, P.x, P.y, P.z + .12, 0, 1, 0, 0, [cw * .88, cw * im.height / im.width * .93 * mix(1, .5, P.sq), carDef(chosen).len]); }
+  { const za = zweitesAuto(); if (za && za.z > a && za.z < b) { const pi = partnerImg(), w = carW(pi); drawMesh(MESH.carbox, za.x, 0, za.z + .12, 0, 1, 0, 0, [w * .88, w * IMG[pi].height / IMG[pi].width * .93, 4.6]); } }
   const spin = tNow * 3.2;
   for (const c of COINS) { if (c.got) continue; const cz = c.parent ? (c.parent.spawned ? c.parent.z + c.dz : -1e9) : c.z; if (cz < cam.z || cz > cam.z + 70) continue; drawMesh(MESH.coin, c.mx ?? c.x, c.my ?? c.y, cz, spin + cz * .3); }
   gl.useProgram(SH.smp.p); MESHSH = SH.smp; gl.uniformMatrix4fv(SH.smp.u.uShM, false, SHM); gl.uniform1i(SH.smp.u.uImg, 1); gl.activeTexture(gl.TEXTURE1);
@@ -2399,9 +2400,9 @@ function genChunk2(i) {
 }
 const lampSt = sec => sec.reg === "us" ? "us" : sec.reg === "at" ? "vie" : "ffm";
 /* Schnee: Wälle am Straßenrand, Holzzaun und Steinmauer mit Schneehaube */
-function snowBank(mb, side, z0, z1, R, off = 0) {
+function snowBank(mb, side, z0, z1, R, off = 0, hoehe = null) {
   const nz = (z, f, o) => { const v = z * f + o, i = Math.floor(v), t = v - i, h = q => { const x = Math.sin(q * 127.1 + side * 31.7) * 43758.5453; return x - Math.floor(x); }; return mix(h(i), h(i + 1), t * t * (3 - 2 * t)); };
-  const N = 9, prof = z => { const h = .2 + .34 * nz(z, .23, 0) + .14 * nz(z, .8, 5), w = 1.7 + .7 * nz(z, .17, 9), e = 5.32 + off + .22 * nz(z, .55, 3), pk = .3 + .16 * nz(z, .3, 13); const o = []; for (let k = 0; k < N; k++) { const t = k / (N - 1), q = t < pk ? t / pk : 1 - (t - pk) / (1 - pk); o.push([side * (e + t * w), -.02 + h * Math.pow(Math.sin(q * Math.PI / 2), 1.25), z]); } return o; };
+  const N = 9, prof = z => { const h = (.2 + .34 * nz(z, .23, 0) + .14 * nz(z, .8, 5)) * (hoehe ? hoehe(z) : 1), w = 1.7 + .7 * nz(z, .17, 9), e = 5.32 + off + .22 * nz(z, .55, 3), pk = .3 + .16 * nz(z, .3, 13); const o = []; for (let k = 0; k < N; k++) { const t = k / (N - 1), q = t < pk ? t / pk : 1 - (t - pk) / (1 - pk); o.push([side * (e + t * w), -.02 + h * Math.pow(Math.sin(q * Math.PI / 2), 1.25), z]); } return o; };
   const nrm = (z, k) => { const a = prof(z), b = prof(z + .5), c = prof(z - .5), p = a[Math.max(0, k - 1)], q = a[Math.min(N - 1, k + 1)], dx = q[0] - p[0], dy = q[1] - p[1], ez = b[k][1] - c[k][1], ny = Math.abs(dx); const n = [-dy * Math.sign(dx), ny, -ez * ny], l = Math.hypot(...n) || 1; return n.map(v => v / l); };
   const c = C4("#f3f6fb"), S = 1;
   for (let z = z0; z < z1; z += S) { const a = prof(z), b = prof(z + S), na = a.map((_, k) => nrm(z, k)), nb = b.map((_, k) => nrm(z + S, k)); const put = (p, n) => mb.v(...p, ...n, c, p[0] / 3, p[2] / 3, T.SNOW);
@@ -2411,6 +2412,17 @@ function snowFence(mb, x, z0, z1) { const wd = C4("#6d5440"), sn = C4("#f1f4f8")
 function snowWall(mb, x, z0, z1) { mb.box(x, 0, (z0 + z1) / 2, .7, .85, z1 - z0, C4("#8b8781"), T.STONE, 1.4); mb.box(x, .85, (z0 + z1) / 2, .86, .2, z1 - z0, C4("#f1f4f8"), T.SNOW, 3); }
 function snowTree(spr, x, z, s, y) { addSpr(spr, "snow_spruce", x, z, s, y); }
 SPRDEF.f150f = [2.35, 0]; SPRDEF.platane = [7, 0]; SPRDEF.snow_spruce = [5.6, 0]; SPRDEF.snow_shrub = [3.4, 0]; SPRDEF.snow_rock = [3.2, 0]; SPRDEF.snow_lodge = [16, 0];
+/* Haltebucht rechts, kurz vor dem Hotel: Schneewall und Zaun liegen hier weiter außen, die Ausfahrt ist frei */
+const BAY = { z0: 9700, x: 7.45, z: 9717 };
+function felixBay(mb, R) {
+  const a = BAY.z0, b = a + CH, wd = C4("#6d5440"), sn = C4("#f1f4f8");
+  for (let z = a; z < b; z += 5) mb.flat(5.5, 9.7, z, z + 5, .021, C4("#ffffff"), T.ROADSNOW, [.04, z / 12, .42, (z + 5) / 12]);
+  snowBank(mb, 1, a, b, R, 0, z => 1 - ease((z - a) / 5) + ease((z - b + 5) / 5));
+  snowBank(mb, 1, a + 1, b - 1, R, 4.2, z => 1.35 * ease((z - a) / 4) * ease((b - z) / 4));
+  snowFence(mb, 12.4, a, b); for (const z of [a, b]) for (const y of [.5, .95]) { mb.box(10.8, y, z, 3.2, .12, .08, wd, T.WOOD, 1); mb.box(10.8, y + .12, z, 3.2, .06, .13, sn); }
+  for (const [x, z] of [[8.6, a + 1.4], [8.6, b - 1.2]]) mb.blob(x, -.1, z, 1.9, .62, 1.6, C4(SN), T.SNOW, z | 0, .16, 9);
+  snowPole(mb, 5.75, a + 4); snowPole(mb, 5.75, b - 3);
+}
 const SIDE2 = {
   fac(mb, spr, gl, side, cfg, sec, i, z0, z1, R) {
     if (sec.reg === "us") return usMain(mb, spr, gl, side, sec, z0, z1, R);
@@ -2555,9 +2567,10 @@ const SIDE2 = {
   },
   hotel(mb, spr, gl, side, cfg, sec, i, z0, z1, R) {
     if (z0 === 9900 && side > 0) hotelYard(mb, spr, gl);
-    if (z0 < 9800) { winterBits(mb, spr, side, z0, z1, R, "field"); snowFence(mb, side * 9.2, z0, z1); for (let k = 0; k < 7; k++) snowTree(spr, side * (12 + R() * 26), z0 + R() * 50, .6 + R() * .5); }
-    if (!(z0 >= 9850 && z0 < 9950)) snowBank(mb, side, z0, z1, R);
-    for (let z = z0 + 12; z < z1; z += 30) lantern(mb, side * 7.0, z, "ffm", gl);
+    const bay = side > 0 && z0 === BAY.z0;
+    if (z0 < 9800) { winterBits(mb, spr, side, z0, z1, R, bay ? "bay" : "field"); if (bay) felixBay(mb, R); else snowFence(mb, side * 9.2, z0, z1); for (let k = 0; k < 7; k++) snowTree(spr, side * ((bay ? 15 : 12) + R() * 26), z0 + R() * 50, .6 + R() * .5); }
+    if (!bay && !(z0 >= 9850 && z0 < 9950)) snowBank(mb, side, z0, z1, R);
+    for (let z = z0 + 12; z < z1; z += 30) lantern(mb, side * (bay ? 10.4 : 7.0), z, "ffm", gl);
     for (let z = z0 + R() * 10; z < z1; z += 12 + R() * 12) snowTree(spr, side * (28 + R() * 40), z, 1 + R() * .4);
   },
   houses(mb, spr, gl, side, cfg, sec, i, z0, z1, R) {
@@ -2959,7 +2972,7 @@ Object.assign(SIDE2, {
 });
 /* Zusätzliche Kleinteile für Wiese, Hang und Dorf */
 function winterBits(mb, spr, side, z0, z1, R, where) {
-  for (let z = z0 + 5; z < z1; z += 25) snowPole(mb, side * 7.5, z);
+  if (where !== "bay") for (let z = z0 + 5; z < z1; z += 25) snowPole(mb, side * 7.5, z);
   if (where === "field") {
     if (R() < .75) { const x = side * (17 + R() * 13), z = z0 + 8 + R() * 32; hayBarn(mb, x, groundH(x, z) - .15, z, .85 + R() * .2, side * (.3 + R() * .8), R); if (R() < .7) woodPile(mb, x - side * 4.3, groundH(x - side * 4.3, z + 2) - .05, z + 2, 2.6 + R() * 1.6, side, R); }
     skiTrack(mb, side, 26 + R() * 6, z0, z1, 1.7); if (R() < .6) skiTrack(mb, side, 38, z0, z1, 4);
@@ -3788,23 +3801,25 @@ function grandMoment() {
   for (let k = 0; k < 9; k++) FX.push({ kind: "heart", x: -12 - Math.random() * 3, y: 3 + Math.random(), z: 6288 + Math.random() * 3, t: -k * .08, vx: (Math.random() - .5) * 1.2, life: 1.8 });
 }
 /* ---------- Finale im Montafon: das andere Auto fädelt ein, gemeinsam einparken ---------- */
-const FIN = { on: false, t: 0, x: 0, z: 0, px: 0, park: 0, shown: false };
+/* Wo steht das zweite Auto gerade? Es wartet schon in der Haltebucht, bevor das Finale beginnt */
+const zweitesAuto = () => FIN.on ? FIN : !ENDLESS && mode !== "home" && P.z > 9480 && P.z < 9660 ? BAY : null;
+const FIN = { on: false, t: 0, x: 0, z: 0, px: 0, park: 0, shown: false, v: 0, go: false };
 const partnerImg = () => chosen === "benz" ? "mini" : "benz";
 function finaleStart() {
   for (const e of ENT) if (e.z > P.z - 4 && e.x > 1.5 && !e.hit) { e.hit = true; e.spawned = true; e.meet = e.z = -1e6; }
-  FIN.on = true; FIN.t = 0; FIN.x = 15; FIN.z = P.z + 24; FIN.px = 0; FIN.park = 0; FIN.shown = false;
+  FIN.on = true; FIN.t = 0; FIN.x = BAY.x; FIN.z = BAY.z; FIN.v = 0; FIN.go = false; FIN.px = 0; FIN.park = 0; FIN.shown = false;
   P.prevLane = P.lane; P.lane = 0; sfx("horn"); setTimeout(() => sfx("horn"), 330);
   toast(chosen === "benz" ? "There's the Mini! From here on you drive together." : "There's Felix! From here on you drive together.", 3.4);
 }
 function finaleUpdate(dt) {
   FIN.t += dt;
-  // Partnerauto: von der Einfahrt rechts in die rechte Spur, dann neben dem Spieler
-  const merge = clamp(FIN.t / 2.3, 0, 1), side = P.z + 1.2;
-  FIN.z = mix(FIN.z, FIN.t < 2.3 ? Math.max(side, FIN.z - dt * 2) : side, 1 - Math.exp(-dt * 2.2));
   if (P.z > 9848) FIN.park = clamp((P.z - 9848) / 46, 0, 1);
   const pk = FIN.park * FIN.park * (3 - 2 * FIN.park);
-  FIN.x = mix(15, 3, merge * merge * (3 - 2 * merge)) - pk * 1.1;
-  FIN.px = -pk * 1.45;
+  // Partnerauto: fährt aus der Haltebucht an, schert vor dem Spieler ein und lässt sich dann neben ihn fallen
+  if (!FIN.go && P.z > 9676) { FIN.go = true; sfx("horn"); }
+  if (FIN.go) { const soll = Math.max(P.speed + .6 * (P.z + mix(4.6, 1.2, pk) - FIN.z), FIN.z < BAY.z + 27 ? 15 : 0), a = (FIN.park > 0 ? 9 : 4.6) * dt; FIN.v = Math.max(0, FIN.v + clamp(soll - FIN.v, -a, a)); FIN.z += FIN.v * dt; }
+  const e = ease((FIN.z - BAY.z - 1) / 24);
+  FIN.x = mix(mix(BAY.x, 2.75, e), 1.9, pk); FIN.px = mix(-.45 * e, -1.45, pk);
   if (P.speed < .25 && P.z > 9880 && !FIN.shown) { FIN.shown = true; setTimeout(showFinale, 900); }
 }
 function showFinale() {
@@ -4189,7 +4204,8 @@ function render() {
   // Schneefall im Montafon
   snowFx();
   // Das zweite Auto im Finale
-  if (FIN.on) { const pi = partnerImg(), im2 = IMG[pi], w2 = carW(pi), h2 = w2 * im2.height / im2.width; qs(pi, FIN.x, .02, FIN.z, w2, h2); if (Math.sin(tNow * 9) > 0 && FIN.t < 3.4) { qglow(FIN.x - .62, .55, FIN.z - .1, 1.0, [1, .6, .1], .9); } }
+  const za = zweitesAuto(); if (za) { const x = za.x, z = za.z, pi = partnerImg(), im2 = IMG[pi], w2 = carW(pi), h2 = w2 * im2.height / im2.width; qs(pi, x, .02, z, w2, h2);
+    if (Math.sin(tNow * 8) > 0 && z < BAY.z + 26) for (const s of FIN.on && FIN.go ? [-1] : [-1, 1]) qglow(x + s * w2 * .4, h2 * .56, z - .1, 1.15, [1, .6, .1], .95); }
   // Spielerauto
   const pn = carSpr(chosen), img = IMG[pn], cw = carW(chosen), ch = cw * img.height / img.width;
   const blink = P.inv > 0 && mode === "run" ? (Math.sin(tNow * 28) > 0 ? .5 : 1) : 1;
@@ -4212,6 +4228,7 @@ function render() {
     shadow(P.x, P.z + 1.7, 2.5 * sq, 5.2, P.ground + .04, k); shadow(P.x, P.z + .1, 2.15 * sq, 1.15, P.ground + .045, k * 1.25);
     for (const s of [-.72, .72]) shadow(P.x + s * sq, P.z + .02, .5, .5, P.ground + .05, k * 1.5);
     for (const e of ENT) if (e.spawned && !e.fly && VEH[e.img] && e.z > cam.z && e.z < cam.z + 120) { const r = e.z + e.zr; shadow(e.x, r + e.len / 2 - .2, e.w + .6, e.len + 1, .04, .9); shadow(e.x, r + .2, e.w + .25, 1.1, .045, 1.2); }
+    { const a = zweitesAuto(); if (a && a.z < cam.z + 120) { const w = carW(partnerImg()); shadow(a.x, a.z + 2, w + .6, 5.6, .04, .9); shadow(a.x, a.z + .1, w + .25, 1.1, .045, 1.2); } }
   } else shadow(P.x, P.z + .1, 2.4 * mix(1, 1.15, P.sq), 5, P.ground + .04, clamp(1 - (P.y - P.ground) / 6, .25, 1));
   for (const e of ENT) if (e.spawned && !e.fly && !(HD.on && VEH[e.img]) && (e.kind === "car" || e.kind === "parked" || e.kind === "onc" || e.kind === "truck") && e.z > cam.z && e.z < cam.z + 120) shadow(e.x, e.z + (e.kind === "truck" ? 1 : 0), e.w + .7, (e.kind === "truck" ? 20 : e.len + 1), .04, .85);
   for (const c of COINS) { if (c.got || c.parent || c.y > 2) continue; if (c.z < cam.z || c.z > cam.z + 50) continue; shadow(c.x, c.z, .8, .5, .05, .3); }
