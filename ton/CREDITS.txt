@@ -1,0 +1,14 @@
+MUSIC
+"Home", "Daybreak", "Crossroads", "Familiar Roads", "Carol of the Bells"
+  music by Tanner Helland, https://www.tannerhelland.com
+  Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/
+  Changes: loudness adjusted, some tracks shortened and faded out.
+Strauss Waltz Medley (m_wien.mp3)
+  performed by the United States Air Force Band, public domain, via Wikimedia Commons, shortened.
+
+SOUNDS
+Engine, impact, tyres: Kenney (kenney.nl), CC0. Menu click: Kenney Interface Sounds, CC0.
+Field recordings from freesound.org, all CC0, by toiletrolltube (horn), Ohrwurm (church bells),
+Heigh-hoo (train), mffm (airliner), conleec (propeller plane), klangfabrik (wind), vhlam (waves),
+dwareing, keweldog, urupin (birds), ipears1 (dog).
+Coins, stars, countdown, swish, jump, landing: made for this game.
